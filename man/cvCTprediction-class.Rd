@@ -25,6 +25,9 @@ overfittingGap(x)
 
 \item{object}{A cvCTprediction object.}
 }
+\value{
+A cvCTprediction object
+}
 \description{
 An S4 class summarizing k-fold cross-validation results produced by
 \code{\link{cv_ClassTopics}}: per-fold and overall train/test accuracy,
@@ -86,3 +89,10 @@ categories (one per observation, in original data order).}
 class probabilities.}
 }}
 
+\examples{
+
+cvp <- getCVPredictions(cv_example)
+cvTestAccuracy(cvp)
+overfittingGap(cvp) 
+
+}

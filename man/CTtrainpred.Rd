@@ -30,8 +30,25 @@ class.}
 each \code{predicted_categories}/\code{true_categories} combination.}
 }
 \value{
-An object of class \code{CTtrainpred}.
+A CTtrainpred object
 }
 \description{
 Constructor for CTtrainpred
+}
+\examples{
+
+lv        <- c("A", "B")
+truth     <- factor(c("A", "A", "B", "B"), levels = lv)
+predicted <- factor(c("A", "B", "B", "B"), levels = lv)
+probs <- matrix(c(.8, .2,  .4, .6,  .3, .7,  .1, .9), ncol = 2, byrow = TRUE,
+                dimnames = list(NULL, lv))
+
+tp <- CTtrainpred(predicted_categories     = predicted,
+                  true_categories          = truth,
+                  prediction_probabilities = probs,
+                  overall_accuracy         = mean(predicted == truth),
+                  category_accuracy        = c(A = 0.5, B = 1),
+                  confusion_matrix         = table(Predicted = predicted,
+                                                   True = truth))
+tp@overall_accuracy
 }

@@ -37,8 +37,20 @@
 #' @slot lower Numeric matrix of lower credible interval bounds.
 #' @slot upper Numeric matrix of upper credible interval bounds.
 #'
+#' @return A CTparameter object
+#'
 #' @name CTparameter-class
 #' @rdname CTparameter-class
+#' 
+#' @examples
+#' m <- matrix(c(0.2, 0.8, 0.6, 0.4), nrow = 2,
+#'             dimnames = list(NULL, c("topic1", "topic2")))
+#'
+#' par <- CTparameter(mean = m, lower = m - 0.1, upper = m + 0.1)
+#' par
+#' paramMean(par)
+#' paramCI(par)
+#' 
 #' @exportClass CTparameter
 setClass("CTparameter",
   representation(
@@ -73,7 +85,17 @@ setValidity("CTparameter", function(object) {
 #' @param lower Numeric matrix of lower credible interval bounds.
 #' @param upper Numeric matrix of upper credible interval bounds.
 #'
-#' @return An object of class \code{CTparameter}.
+#' @return A CTparameter object
+#' 
+#' @examples
+#' m <- matrix(c(0.2, 0.8, 0.6, 0.4), nrow = 2,
+#'             dimnames = list(NULL, c("topic1", "topic2")))
+#'
+#' par <- CTparameter(mean = m, lower = m - 0.1, upper = m + 0.1)
+#' par
+#' paramMean(par)
+#' paramCI(par)
+#' 
 #' @export
 CTparameter <- function(mean, lower, upper){
   new("CTparameter", mean = mean, lower = lower, upper = upper)
@@ -81,6 +103,7 @@ CTparameter <- function(mean, lower, upper){
 
 #' @param x An CTparameter object.
 #' @param object An CTparameter object.
+#' 
 #' @rdname CTparameter-class
 #' @export
 setGeneric("paramMean", function(x) standardGeneric("paramMean"))
@@ -125,9 +148,28 @@ setMethod("show", "CTparameter", function(object) {
 #'   class.
 #' @slot confusion_matrix Integer matrix, confusion matrix of the counts at
 #'   each \code{predicted_categories}/\code{true_categories} combination.
+#'   
+#' @return A CTtrainpred object
 #'
 #' @name CTtrainpred-class
 #' @rdname CTtrainpred-class
+#' 
+#' @examples
+#' 
+#' lv        <- c("A", "B")
+#' truth     <- factor(c("A", "A", "B", "B"), levels = lv)
+#' predicted <- factor(c("A", "B", "B", "B"), levels = lv)
+#' probs <- matrix(c(.8, .2,  .4, .6,  .3, .7,  .1, .9), ncol = 2, byrow = TRUE,
+#'                 dimnames = list(NULL, lv))
+#' 
+#' tp <- CTtrainpred(predicted_categories     = predicted,
+#'                   true_categories          = truth,
+#'                   prediction_probabilities = probs,
+#'                   overall_accuracy         = mean(predicted == truth),
+#'                   category_accuracy        = c(A = 0.5, B = 1),
+#'                   confusion_matrix         = table(Predicted = predicted,
+#'                                                    True = truth))
+#' tp@overall_accuracy
 #' @exportClass CTtrainpred
 setClass("CTtrainpred",
          representation(
@@ -163,8 +205,25 @@ setValidity("CTtrainpred", function(object) {
 #' @param confusion_matrix Integer matrix, confusion matrix of the counts at
 #'   each \code{predicted_categories}/\code{true_categories} combination.
 #'
-#' @return An object of class \code{CTtrainpred}.
+#' @return A CTtrainpred object
 #' @export
+#' 
+#' @examples
+#' 
+#' lv        <- c("A", "B")
+#' truth     <- factor(c("A", "A", "B", "B"), levels = lv)
+#' predicted <- factor(c("A", "B", "B", "B"), levels = lv)
+#' probs <- matrix(c(.8, .2,  .4, .6,  .3, .7,  .1, .9), ncol = 2, byrow = TRUE,
+#'                 dimnames = list(NULL, lv))
+#' 
+#' tp <- CTtrainpred(predicted_categories     = predicted,
+#'                   true_categories          = truth,
+#'                   prediction_probabilities = probs,
+#'                   overall_accuracy         = mean(predicted == truth),
+#'                   category_accuracy        = c(A = 0.5, B = 1),
+#'                   confusion_matrix         = table(Predicted = predicted,
+#'                                                    True = truth))
+#' tp@overall_accuracy
 CTtrainpred <- function(predicted_categories, true_categories,
                          prediction_probabilities, overall_accuracy,
                          category_accuracy, confusion_matrix){
@@ -184,18 +243,31 @@ CTtrainpred <- function(predicted_categories, true_categories,
 
 #' Class CTprediction
 #'
-#' An S4 class representing the output of \code{\link{predict_ClassTopics_stan}}:
+#' An S4 class representing the output of
+#' \code{\link{predict_ClassTopics_stan}}/\code{\link{predict_ClassTopics_EM}}:
 #' predicted class labels and predicted class probabilities for new
 #' (out-of-sample) observations, given a fitted model's topic-variable loadings
 #' and regression coefficients.
 #'
 #' @slot predicted_class Character vector of predicted category labels
-#'   (one per observation).
+#'   (one per observation)
 #' @slot predicted_probs Numeric matrix of predicted class probabilities
-#'   (observations x categories).
+#'   (observations x categories)
+#'   
+#' @return A CTprediction object
 #'
 #' @name CTprediction-class
 #' @rdname CTprediction-class
+#' 
+#' @examples
+#' probs <- matrix(c(0.7, 0.3,  0.2, 0.8,  0.6, 0.4), nrow = 3, byrow = TRUE,
+#'                 dimnames = list(NULL, c("A", "B")))
+#' pred <- CTprediction(predicted_class = c("A", "B", "A"),
+#'                      predicted_probs = probs)
+#' pred
+#' predictedClass(pred)
+#' predictedProbs(pred)
+#' 
 #' @exportClass CTprediction
 setClass("CTprediction",
   representation(
@@ -220,7 +292,16 @@ setValidity("CTprediction", function(object) {
 #' @param predicted_class Character vector of predicted category labels.
 #' @param predicted_probs Numeric matrix of predicted class probabilities.
 #'
-#' @return An object of class \code{CTprediction}.
+#' @return A CTprediction object
+#' 
+#' @examples
+#' probs <- matrix(c(0.7, 0.3,  0.2, 0.8,  0.6, 0.4), nrow = 3, byrow = TRUE,
+#'                 dimnames = list(NULL, c("A", "B")))
+#' pred <- CTprediction(predicted_class = c("A", "B", "A"),
+#'                      predicted_probs = probs)
+#' pred
+#' predictedClass(pred)
+#' predictedProbs(pred)
 #' @export
 CTprediction <- function(predicted_class, predicted_probs){
   new("CTprediction",
@@ -255,7 +336,7 @@ setMethod("show", "CTprediction", function(object) {
 })
 
 # -----------------------------------------------------------------------
-# cvCTprediction  (output of cv_ClassTopics - minus final_model)
+# cvCTprediction  (output of .cv_ClassTopics_fit - minus final_model)
 # -----------------------------------------------------------------------
 
 #' Class cvCTprediction
@@ -299,6 +380,14 @@ setMethod("show", "CTprediction", function(object) {
 #'   categories (one per observation, in original data order).
 #' @slot all_test_pred_probs Numeric matrix of pooled out-of-fold predicted
 #'   class probabilities.
+#'   
+#' @return A cvCTprediction object
+#' 
+#' @examples
+#' 
+#' cvp <- getCVPredictions(cv_example)
+#' cvTestAccuracy(cvp)
+#' overfittingGap(cvp) 
 #'
 #' @name cvCTprediction-class
 #' @rdname cvCTprediction-class
@@ -387,7 +476,16 @@ setValidity("cvCTprediction", function(object) {
 #' @param all_test_pred_probs Numeric matrix of pooled out-of-fold predicted
 #'   probabilities.
 #'
-#' @return An object of class \code{cvCTprediction}.
+#' @return A cvCTprediction object
+#' 
+#' @examples
+#' 
+#' args <- sapply(slotNames("cvCTprediction"),
+#'                function(s) slot(getCVPredictions(cv_example), s),
+#'                simplify = FALSE)
+#'
+#' rebuilt <- do.call(cvCTprediction, args)
+#' rebuilt
 #' @export
 cvCTprediction <- function(cv_train_accuracy_mean,
                             cv_train_accuracy_sd,
@@ -502,67 +600,20 @@ setMethod("show", "cvCTprediction", function(object) {
 #' @slot all_test_pred_probs Numeric matrix of pooled out-of-fold predicted
 #'   class probabilities.
 #' @slot final_model The raw model object fitted on the full training dataset
-#'   and returned by cmdStan (e.g. a \code{CmdStanMCMC} object).
-#'
-#' @name cvCTprediction_plusfm-class
-#' @rdname cvCTprediction_plusfm-class
-#' @exportClass cvCTprediction_plusfm
+#'   and returned by Stan
+#'   
+#' @return A cvCTprediction_plusfm object
+#' @noRd
+# #' @name cvCTprediction_plusfm-class
+# #' @rdname cvCTprediction_plusfm-class
+# #' @exportClass cvCTprediction_plusfm
 setClass("cvCTprediction_plusfm",
-  representation(
-    folds                        = "list", 
-    cv_train_accuracy_mean       = "numeric",
-    cv_train_accuracy_sd         = "numeric",
-    fold_train_accuracies        = "numeric",
-
-    cv_test_accuracy             = "numeric",
-    cv_test_accuracy_mean        = "numeric",
-    cv_test_accuracy_sd          = "numeric",
-    fold_test_accuracies         = "numeric",
-    cv_test_confusion_matrix     = "table",
-
-    cv_train_class_accuracy_mean = "numeric",
-    cv_train_class_accuracy_sd   = "numeric",
-    fold_train_class_accuracies  = "matrix",
-
-    cv_test_class_accuracy_mean  = "numeric",
-    cv_test_class_accuracy_sd    = "numeric",
-    fold_test_class_accuracies   = "matrix",
-
-    overfitting_gap              = "numeric",
-
-    all_test_predictions         = "factor",
-    all_test_pred_probs          = "matrix",
-    
-    final_model                  = "ANY"
-  )
+         contains = "cvCTprediction",
+         representation(
+           folds       = "list",
+           final_model = "ANY"
+         )
 )
-
-setValidity("cvCTprediction_plusfm", function(object) {
-  errs <- character()
-
-  if (length(object@cv_train_accuracy_mean) != 1 ||
-      object@cv_train_accuracy_mean < 0 || object@cv_train_accuracy_mean > 1) {
-    errs <- c(errs, "'cv_train_accuracy_mean' must be a single value in [0, 1]")
-  }
-
-  if (length(object@cv_test_accuracy) != 1 ||
-      object@cv_test_accuracy < 0 || object@cv_test_accuracy > 1) {
-    errs <- c(errs, "'cv_test_accuracy' must be a single value in [0, 1]")
-  }
-
-  if (length(object@all_test_predictions) != nrow(object@all_test_pred_probs)) {
-    errs <- c(errs,
-      "length of 'all_test_predictions' must equal the number of rows of 'all_test_pred_probs'")
-  }
-
-  if (nrow(object@fold_train_class_accuracies) != length(object@fold_train_accuracies) ||
-      nrow(object@fold_test_class_accuracies) != length(object@fold_test_accuracies)) {
-    errs <- c(errs,
-      "number of folds implied by 'fold_train_class_accuracies'/'fold_test_class_accuracies' must match 'fold_train_accuracies'/'fold_test_accuracies'")
-  }
-
-  if (length(errs) == 0) TRUE else errs
-})
 
 #' Constructor for cvCTprediction_plusfm
 #'
@@ -595,10 +646,12 @@ setValidity("cvCTprediction_plusfm", function(object) {
 #' @param all_test_pred_probs Numeric matrix of pooled out-of-fold predicted
 #'   probabilities.
 #' @param final_model The raw model object fitted on the full training dataset
-#'   and returned by cmdStan (e.g. a \code{CmdStanMCMC} object).
+#'   and returned by Stan
 #'
-#' @return An object of class \code{cvCTprediction_plusfm}.
-#' @export
+#' @return A cvCTprediction_plusfm object
+#' 
+#' @keywords internal
+#' @noRd
 cvCTprediction_plusfm <- function(folds,
                             cv_train_accuracy_mean,
                             cv_train_accuracy_sd,
@@ -640,30 +693,6 @@ cvCTprediction_plusfm <- function(folds,
       final_model                  = final_model)
 }
 
-#' @param x A cvCTprediction_plusfm object.
-#' @param object A cvCTprediction_plusfm object.
-#' @rdname cvCTprediction_plusfm-class
-#' @export
-setMethod("cvTestAccuracy", "cvCTprediction_plusfm", function(x) x@cv_test_accuracy)
-
-#' @rdname cvCTprediction_plusfm-class
-#' @export
-setMethod("overfittingGap", "cvCTprediction_plusfm", function(x) x@overfitting_gap)
-
-#' @rdname cvCTprediction_plusfm-class
-#' @export
-setMethod("show", "cvCTprediction_plusfm", function(object) {
-  cat("cvCTprediction_plusfm object\n")
-  cat("  Folds:               ", length(object@fold_test_accuracies), "\n")
-  cat("  Mean train accuracy: ", round(object@cv_train_accuracy_mean, 3),
-      " (SD", round(object@cv_train_accuracy_sd, 3), ")\n")
-  cat("  Mean test accuracy:  ", round(object@cv_test_accuracy_mean, 3),
-      " (SD", round(object@cv_test_accuracy_sd, 3), ")\n")
-  cat("  Pooled test accuracy:", round(object@cv_test_accuracy, 3), "\n")
-  cat("  Overfitting gap:     ", round(object@overfitting_gap, 3), "\n")
-})
-
-
 # -----------------------------------------------------------------------
 # CTresults  (output of ClassTopics_results)
 # -----------------------------------------------------------------------
@@ -671,30 +700,39 @@ setMethod("show", "cvCTprediction_plusfm", function(object) {
 #' Class CTresults
 #'
 #' Top-level S4 class summarizing the output of
-#' \code{\link{ClassTopics_results}}. It bundles parameter estimates
+#' \code{\link{ClassTopics}}. It bundles parameter estimates
 #' (theta, beta, eta), topic correlations, interpretable summaries (top
 #' variables, regression coefficients), in-sample prediction results, and
 #' metadata, alongside the raw cmdStan fit object from which these
 #' summaries were derived.
 #'
-#' @slot theta A \code{CTparameter} object: document-topic proportions.
-#' @slot beta A \code{CTparameter} object: topic-variable loadings.
+#' @slot theta A \code{CTparameter} object: document-topic proportions
+#' @slot beta A \code{CTparameter} object: topic-variable loadings
 #' @slot eta A \code{CTparameter} object: topic-category regression
-#'   parameters.
-#' @slot topic_correlations Numeric matrix of correlations between topics.
+#'   parameters
+#' @slot u A numeric vector: topic magnitudes
+#' @slot topic_correlations Numeric matrix of correlations between topics
 #' @slot top_vars A named list of \code{data.frame}s, one per topic, each
-#'   giving the top variables and their loading estimates (mean/lower/upper).
-#' @slot regression_coefficients A \code{data.frame} summary of \code{eta},
-#'   melted by (category, topic) pairs, with columns for the posterior mean
-#'   and credible interval bounds.
+#'   giving the top variables and their loading estimates (mean/lower/upper)
 #' @slot predictions An \code{CTprediction} object: in-sample predictions
-#'   made by the fitted model.
-#' @slot response_levels Character vector of category labels.
-#' @slot vars_names Character vector of variable names.
+#'   made by the fitted model
+#' @slot response_levels Character vector of category labels
+#' @slot vars_names Character vector of variable names
 #' @slot credible_interval Numeric scalar giving the credible interval
-#'   width used (e.g. \code{0.95}).
-#' @slot fit The raw fitted model object returned by cmdStan (e.g. a
-#'   \code{CmdStanMCMC} object), of which this object is a summary.
+#'       width used (e.g. \code{0.95})
+#' @slot fit The raw fitted model object returned after Stan compilation,
+#'       of which this object is a summary
+#'   
+#' @return A CTresults object
+#' 
+#' @examples
+#' 
+#' ct_example
+#' getClasses(ct_example)
+#' getCorrelations(ct_example)
+#' topVars(ct_example)[[1]]
+#' names(coef(ct_example))
+#' getPredictions(ct_example)
 #'
 #' @name CTresults-class
 #' @rdname CTresults-class
@@ -704,9 +742,9 @@ setClass("CTresults",
     theta                   = "CTparameter",
     beta                    = "CTparameter",
     eta                     = "CTparameter",
+    u                       = "numeric",
     topic_correlations      = "matrix",
     top_vars                = "list",
-    regression_coefficients = "data.frame",
     predictions             = "CTtrainpred",
     response_levels         = "character",
     vars_names              = "character",
@@ -717,58 +755,58 @@ setClass("CTresults",
 
 setValidity("CTresults", function(object) {
   errs <- character()
-
+  
   if (length(object@credible_interval) != 1 ||
       object@credible_interval <= 0 || object@credible_interval >= 1) {
     errs <- c(errs, "'credible_interval' must be a single value in (0, 1)")
   }
-
-  expected_reg_cols <- c("Category", "Topic", "Coefficient_Mean",
-                          "Coefficient_Lower", "Coefficient_Upper")
-  if (!all(expected_reg_cols %in% colnames(object@regression_coefficients))) {
-    errs <- c(errs,
-      paste0("'regression_coefficients' must contain columns: ",
-             paste(expected_reg_cols, collapse = ", ")))
-  }
-
+  
   if (length(errs) == 0) TRUE else errs
 })
 
 #' Constructor for CTresults
 #'
-#' @param theta A \code{CTparameter} object.
-#' @param beta A \code{CTparameter} object.
-#' @param eta A \code{CTparameter} object.
-#' @param topic_correlations Numeric matrix of topic correlations.
-#' @param top_vars A named list of \code{data.frame}s, one per topic.
-#' @param regression_coefficients A \code{data.frame} summary of \code{eta}
-#'   melted by (category, topic) pairs.
-#' @param predictions An \code{CTprediction} object.
-#' @param response_levels Character vector of category labels.
-#' @param vars_names Character vector of variable names.
-#' @param credible_interval Numeric scalar, credible interval width.
-#' @param fit The raw fitted model object from cmdStan.
+#' @param theta A \code{CTparameter} object
+#' @param beta A \code{CTparameter} object
+#' @param eta A \code{CTparameter} object
+#' @param u A numeric vector of topic magnitudes
+#' @param topic_correlations Numeric matrix of topic correlations
+#' @param top_vars A named list of \code{data.frame}s, one per topic
+#' @param predictions An \code{CTprediction} object
+#' @param response_levels Character vector of category labels
+#' @param vars_names Character vector of variable names
+#' @param credible_interval Numeric scalar, credible interval width
+#' @param fit The raw fitted model object from Stan
 #'
-#' @return An object of class \code{CTresults}.
+#' @return A CTresults object
+#' 
+#' @examples
+#' 
+#' args <- sapply(slotNames("CTresults"),
+#'                 function(s) slot(ct_example, s), simplify = FALSE)
+#'
+#' rebuilt <- do.call(CTresults, args)
+#' rebuilt
+#' 
 #' @export
 CTresults <- function(theta,
-                       beta,
-                       eta,
-                       topic_correlations,
-                       top_vars,
-                       regression_coefficients,
-                       predictions,
-                       response_levels,
-                       vars_names,
-                       credible_interval,
-                       fit) {
+                      beta,
+                      eta,
+                      u,
+                      topic_correlations,
+                      top_vars,
+                      predictions,
+                      response_levels,
+                      vars_names,
+                      credible_interval,
+                      fit) {
   new("CTresults",
       theta                   = theta,
       beta                    = beta,
       eta                     = eta,
+      u                       = u,
       topic_correlations      = topic_correlations,
       top_vars                = top_vars,
-      regression_coefficients = regression_coefficients,
       predictions             = predictions,
       response_levels         = response_levels,
       vars_names              = vars_names,
@@ -776,10 +814,11 @@ CTresults <- function(theta,
       fit                     = fit)
 }
 
-#' @param x A CTresults object.
+#' @param x A CTresults object
 #' @param ... Additional arguments (currently unused; present for generic
-#'   consistency with methods that may accept extra arguments).
-#' @param object A CTresults object.
+#'   consistency with methods that may accept extra arguments)
+#' @param object A CTresults object
+#' 
 #' @rdname CTresults-class
 #' @export
 setGeneric("getPredictions", function(x) standardGeneric("getPredictions"))
@@ -787,6 +826,22 @@ setGeneric("getPredictions", function(x) standardGeneric("getPredictions"))
 #' @rdname CTresults-class
 #' @export
 setMethod("getPredictions", "CTresults", function(x) x@predictions)
+
+#' @rdname CTresults-class
+#' @export
+setGeneric("getClasses", function(x) standardGeneric("getClasses"))
+
+#' @rdname CTresults-class
+#' @export
+setMethod("getClasses", "CTresults", function(x) x@response_levels)
+
+#' @rdname CTresults-class
+#' @export
+setGeneric("getCorrelations", function(x) standardGeneric("getCorrelations"))
+
+#' @rdname CTresults-class
+#' @export
+setMethod("getCorrelations", "CTresults", function(x) x@topic_correlations)
 
 #' @rdname CTresults-class
 #' @export
@@ -798,11 +853,12 @@ setMethod("topVars", "CTresults", function(x, ...) x@top_vars)
 
 #' @rdname CTresults-class
 #' @export
-setGeneric("regressionCoefficients", function(x) standardGeneric("regressionCoefficients"))
-
-#' @rdname CTresults-class
-#' @export
-setMethod("regressionCoefficients", "CTresults", function(x) x@regression_coefficients)
+setMethod("coef", "CTresults", function(object) list(
+  theta = object@theta,
+  beta = object@beta,
+  eta = object@eta,
+  u = object@u
+))
 
 #' @rdname CTresults-class
 #' @export
@@ -831,7 +887,7 @@ setMethod("show", "CTresults", function(object) {
 #' Class cvCTresults
 #'
 #' Top-level S4 class summarizing the output of
-#' \code{\link{cv_ClassTopics_results}}. It extends \code{CTresults},
+#' \code{\link{cv_ClassTopics}}. It extends \code{CTresults},
 #' inheriting all of its slots (theta, beta, eta, topic correlations, top
 #' variables, regression coefficients, metadata, and the final-model \code{fit}
 #' object trained on the full dataset), but replaces the \code{predictions}
@@ -841,93 +897,106 @@ setMethod("show", "CTresults", function(object) {
 #'
 #' @slot folds List of numeric vectors, test folds created (observations are
 #'   identified by indexes)
-#' @slot theta An \code{CTparameter} object: document-topic proportions.
-#' @slot beta An \code{CTparameter} object: topic-variable loadings.
-#' @slot eta An \code{CTparameter} object: topic-category regression
+#' @slot theta A \code{CTparameter} object: document-topic proportions
+#' @slot beta A \code{CTparameter} object: topic-variable loadings
+#' @slot eta A \code{CTparameter} object: topic-category regression
 #'   parameters.
-#' @slot topic_correlations Numeric matrix of correlations between topics.
+#' @slot u A numeric vector: topic magnitudes
+#' @slot topic_correlations Numeric matrix of correlations between topics
 #' @slot top_vars A named list of \code{data.frame}s, one per topic, each
-#'   giving the top variables and their loading estimates (mean/lower/upper).
-#' @slot regression_coefficients A \code{data.frame} summary of \code{eta},
-#'   melted by (category, topic) pairs, with columns for the posterior mean
-#'   and credible interval bounds.
+#'   giving the top variables and their loading estimates (mean/lower/upper)
 #' @slot cv_predictions A \code{cvCTprediction} object summarizing k-fold
-#'   cross-validation accuracy and pooled out-of-fold predictions.
-#' @slot response_levels Character vector of category labels.
-#' @slot vars_names Character vector of variable names.
+#'   cross-validation accuracy and pooled out-of-fold predictions
+#' @slot response_levels Character vector of category labels
+#' @slot vars_names Character vector of variable names
 #' @slot credible_interval Numeric scalar giving the credible interval
-#'   width used (e.g. \code{0.95}).
-#' @slot fit The raw fitted model object returned by cmdStan (e.g. a
-#'   \code{CmdStanMCMC} object), of which this object is a summary.
+#'   width used (e.g. \code{0.95})
+#' @slot fit The raw fitted model object returned by Stan
+#'   
+#' @return A cvCTresults object
+#' 
+#' @examples
+#' 
+#' cv_example
+#' summary(cv_example)
+#' getCVPredictions(cv_example)#' 
 #'   
 #' @name cvCTresults-class
 #' @rdname cvCTresults-class
 #' @exportClass cvCTresults
 setClass("cvCTresults",
-  representation(
-   folds                   = "list", 
-   theta                   = "CTparameter",
-   beta                    = "CTparameter",
-   eta                     = "CTparameter",
-   topic_correlations      = "matrix",
-   top_vars                = "list",
-   regression_coefficients = "data.frame",
-   cv_predictions          = "cvCTprediction",
-   response_levels         = "character",
-   vars_names              = "character",
-   credible_interval       = "numeric",
-   fit                     = "ANY"
-  )
+         representation(
+           folds                   = "list", 
+           theta                   = "CTparameter",
+           beta                    = "CTparameter",
+           eta                     = "CTparameter",
+           u                       = "numeric",
+           topic_correlations      = "matrix",
+           top_vars                = "list",
+           cv_predictions          = "cvCTprediction",
+           response_levels         = "character",
+           vars_names              = "character",
+           credible_interval       = "numeric",
+           fit                     = "ANY"
+         )
 )
 
 setValidity("cvCTresults", function(object) {
   errs <- character()
-
+  
   # No additional cross-slot invariants beyond what CTresults and
   # cvCTprediction already enforce individually.
-
+  
   if (length(errs) == 0) TRUE else errs
 })
 
 #' Constructor for cvCTresults
 #'
 #' @param folds List of numeric vectors, test folds created
-#' @param theta A \code{CTparameter} object.
-#' @param beta A \code{CTparameter} object.
-#' @param eta A \code{CTparameter} object.
-#' @param topic_correlations Numeric matrix of topic correlations.
-#' @param top_vars A named list of \code{data.frame}s, one per topic.
-#' @param regression_coefficients A \code{data.frame} summary of \code{eta}
-#'   melted by (category, topic) pairs.
-#' @param cv_predictions A \code{cvCTprediction} object.
-#' @param response_levels Character vector of category labels.
-#' @param vars_names Character vector of variable names.
-#' @param credible_interval Numeric scalar, credible interval width.
-#' @param fit The final model (an \code{CTresults}-producing cmdStan fit,
-#'   or the raw cmdStan fit object) trained on the full dataset.
+#' @param theta A \code{CTparameter} object
+#' @param beta A \code{CTparameter} object
+#' @param eta A \code{CTparameter} object
+#' @param u A vector of topic magnitudes
+#' @param topic_correlations Numeric matrix of topic correlations
+#' @param top_vars A named list of \code{data.frame}s, one per topic
+#' @param cv_predictions A \code{cvCTprediction} object
+#' @param response_levels Character vector of category labels
+#' @param vars_names Character vector of variable names
+#' @param credible_interval Numeric scalar, credible interval width
+#' @param fit The final model (a \code{CTresults}-producing Stan fit,
+#'   or the raw Stan fit object) trained on the full dataset.
 #'
-#' @return An object of class \code{cvCTresults}.
+#' @return A cvCTresults object
+#' 
+#' @examples
+#' 
+#' args <- sapply(slotNames("cvCTresults"),
+#'                 function(s) slot(cv_example, s), simplify = FALSE)
+#'
+#' rebuilt <- do.call(cvCTresults, args)
+#' rebuilt
+#' 
 #' @export
 cvCTresults <- function(folds,
-                         theta,
-                         beta,
-                         eta,
-                         topic_correlations,
-                         top_vars,
-                         regression_coefficients,
-                         cv_predictions,
-                         response_levels,
-                         vars_names,
-                         credible_interval,
-                         fit) {
+                        theta,
+                        beta,
+                        eta,
+                        u,
+                        topic_correlations,
+                        top_vars,
+                        cv_predictions,
+                        response_levels,
+                        vars_names,
+                        credible_interval,
+                        fit) {
   new("cvCTresults",
       folds                   = folds,
       theta                   = theta,
       beta                    = beta,
       eta                     = eta,
+      u                       = u,
       topic_correlations      = topic_correlations,
       top_vars                = top_vars,
-      regression_coefficients = regression_coefficients,
       cv_predictions          = cv_predictions,
       response_levels         = response_levels,
       vars_names              = vars_names,
@@ -935,7 +1004,9 @@ cvCTresults <- function(folds,
       fit                     = fit)
 }
 
-#' @param x A cvCTresults object.
+#' @param x A cvCTresults object
+#' @param ... Additional arguments (currently unused; present for generic
+#'   consistency with methods that may accept extra arguments)
 #' @param object A cvCTresults object.
 #' @rdname cvCTresults-class
 #' @export
@@ -947,6 +1018,31 @@ setMethod("getCVPredictions", "cvCTresults", function(x) x@cv_predictions)
 
 #' @rdname cvCTresults-class
 #' @export
+setMethod("getClasses", "cvCTresults", function(x) x@response_levels)
+
+#' @rdname cvCTresults-class
+#' @export
+setMethod("topVars", "cvCTresults", function(x, ...) x@top_vars)
+
+#' @rdname cvCTresults-class
+#' @export
+setMethod("getCorrelations", "cvCTresults", function(x) x@topic_correlations)
+
+#' @rdname cvCTresults-class
+#' @export
+setMethod("coef", "cvCTresults", function(object) list(
+  theta = object@theta,
+  beta = object@beta,
+  eta = object@eta,
+  u = object@u
+))
+
+#' @rdname cvCTresults-class
+#' @export
+setMethod("getFit", "cvCTresults", function(x) x@fit)
+
+#' @rdname cvCTresults-class
+#' @export
 setMethod("show", "cvCTresults", function(object) {
   cat("cvCTresults object (ClassTopics, cross-validated)\n")
   cat("  Folds:            ", length(object@folds), "\n")
@@ -955,7 +1051,8 @@ setMethod("show", "cvCTresults", function(object) {
   cat("  Variables:        ", length(object@vars_names), "\n")
   cat("  Categories:       ", length(object@response_levels), "\n")
   cat("  Credible interval:", object@credible_interval, "\n")
-  cat("  CV test accuracy: ", round(object@cv_predictions@cv_test_accuracy, 3), "\n")
+  cat("  CV test accuracy: ", round(object@cv_predictions@cv_test_accuracy, 3),
+      "\n")
 })
 
 #' @rdname cvCTresults-class
@@ -979,7 +1076,8 @@ setMethod("summary", "cvCTresults", function(object) {
               min(object@cv_predictions@fold_test_accuracies) * 100,
               max(object@cv_predictions@fold_test_accuracies) * 100))
   
-  cat(sprintf("\nOverfitting Gap: %.2f%%\n", object@cv_predictions@overfitting_gap * 100))
+  cat(sprintf("\nOverfitting Gap: %.2f%%\n",
+              object@cv_predictions@overfitting_gap * 100))
   if(object@cv_predictions@overfitting_gap > 0.10){
     cat("  Large gap suggests overfitting - consider regularization\n")
   } else if(object@cv_predictions@overfitting_gap > 0.05){

@@ -14,8 +14,18 @@ CTparameter(mean, lower, upper)
 \item{upper}{Numeric matrix of upper credible interval bounds.}
 }
 \value{
-An object of class \code{CTparameter}.
+A CTparameter object
 }
 \description{
 Constructor for CTparameter
+}
+\examples{
+m <- matrix(c(0.2, 0.8, 0.6, 0.4), nrow = 2,
+            dimnames = list(NULL, c("topic1", "topic2")))
+
+par <- CTparameter(mean = m, lower = m - 0.1, upper = m + 0.1)
+par
+paramMean(par)
+paramCI(par)
+
 }

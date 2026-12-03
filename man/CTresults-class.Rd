@@ -5,10 +5,13 @@
 \alias{CTresults-class}
 \alias{getPredictions}
 \alias{getPredictions,CTresults-method}
+\alias{getClasses}
+\alias{getClasses,CTresults-method}
+\alias{getCorrelations}
+\alias{getCorrelations,CTresults-method}
 \alias{topVars}
 \alias{topVars,CTresults-method}
-\alias{regressionCoefficients}
-\alias{regressionCoefficients,CTresults-method}
+\alias{coef,CTresults-method}
 \alias{getFit}
 \alias{getFit,CTresults-method}
 \alias{show,CTresults-method}
@@ -18,13 +21,19 @@ getPredictions(x)
 
 \S4method{getPredictions}{CTresults}(x)
 
+getClasses(x)
+
+\S4method{getClasses}{CTresults}(x)
+
+getCorrelations(x)
+
+\S4method{getCorrelations}{CTresults}(x)
+
 topVars(x, ...)
 
 \S4method{topVars}{CTresults}(x, ...)
 
-regressionCoefficients(x)
-
-\S4method{regressionCoefficients}{CTresults}(x)
+\S4method{coef}{CTresults}(object)
 
 getFit(x)
 
@@ -33,16 +42,19 @@ getFit(x)
 \S4method{show}{CTresults}(object)
 }
 \arguments{
-\item{x}{A CTresults object.}
+\item{x}{A CTresults object}
 
 \item{...}{Additional arguments (currently unused; present for generic
-consistency with methods that may accept extra arguments).}
+consistency with methods that may accept extra arguments)}
 
-\item{object}{A CTresults object.}
+\item{object}{A CTresults object}
+}
+\value{
+A CTresults object
 }
 \description{
 Top-level S4 class summarizing the output of
-\code{\link{ClassTopics_results}}. It bundles parameter estimates
+\code{\link{ClassTopics}}. It bundles parameter estimates
 (theta, beta, eta), topic correlations, interpretable summaries (top
 variables, regression coefficients), in-sample prediction results, and
 metadata, alongside the raw cmdStan fit object from which these
@@ -51,33 +63,41 @@ summaries were derived.
 \section{Slots}{
 
 \describe{
-\item{\code{theta}}{A \code{CTparameter} object: document-topic proportions.}
+\item{\code{theta}}{A \code{CTparameter} object: document-topic proportions}
 
-\item{\code{beta}}{A \code{CTparameter} object: topic-variable loadings.}
+\item{\code{beta}}{A \code{CTparameter} object: topic-variable loadings}
 
 \item{\code{eta}}{A \code{CTparameter} object: topic-category regression
-parameters.}
+parameters}
 
-\item{\code{topic_correlations}}{Numeric matrix of correlations between topics.}
+\item{\code{u}}{A numeric vector: topic magnitudes}
+
+\item{\code{topic_correlations}}{Numeric matrix of correlations between topics}
 
 \item{\code{top_vars}}{A named list of \code{data.frame}s, one per topic, each
-giving the top variables and their loading estimates (mean/lower/upper).}
-
-\item{\code{regression_coefficients}}{A \code{data.frame} summary of \code{eta},
-melted by (category, topic) pairs, with columns for the posterior mean
-and credible interval bounds.}
+giving the top variables and their loading estimates (mean/lower/upper)}
 
 \item{\code{predictions}}{An \code{CTprediction} object: in-sample predictions
-made by the fitted model.}
+made by the fitted model}
 
-\item{\code{response_levels}}{Character vector of category labels.}
+\item{\code{response_levels}}{Character vector of category labels}
 
-\item{\code{vars_names}}{Character vector of variable names.}
+\item{\code{vars_names}}{Character vector of variable names}
 
 \item{\code{credible_interval}}{Numeric scalar giving the credible interval
-width used (e.g. \code{0.95}).}
+width used (e.g. \code{0.95})}
 
-\item{\code{fit}}{The raw fitted model object returned by cmdStan (e.g. a
-\code{CmdStanMCMC} object), of which this object is a summary.}
+\item{\code{fit}}{The raw fitted model object returned after Stan compilation,
+of which this object is a summary}
 }}
 
+\examples{
+
+ct_example
+getClasses(ct_example)
+getCorrelations(ct_example)
+topVars(ct_example)[[1]]
+names(coef(ct_example))
+getPredictions(ct_example)
+
+}

@@ -10,8 +10,8 @@ vignette: >
 ```{r, include = FALSE}
 knitr::opts_chunk$set(
   collapse = TRUE,
-  comment = "#>",
-  eval = FALSE  # Stan fitting requires a working cmdstan installation;
+  comment = "#>"#,
+  # eval = FALSE  # Stan fitting requires a working cmdstan installation;
                 # code is shown but not executed when this vignette is built.
 )
 ```
@@ -47,14 +47,10 @@ This vignette walks through:
 
 ## Setup
 
-```{r setup}
-library(ClassTopics2)
-```
-
-`ClassTopics` requires a working `cmdstanr` installation. If you haven't
+`ClassTopics2` requires a working `cmdstanr` installation. If you haven't
 set this up yet:
 
-```{r cmdstan-setup}
+```{r cmdstan-setup, eval = FALSE, include = TRUE}
 install.packages("cmdstanr", repos = c("https://mc-stan.org/r-packages/", getOption("repos")))
 cmdstanr::install_cmdstan()
 ```
@@ -63,12 +59,17 @@ This is a one-time setup per machine. The Stan models bundled with
 `ClassTopics2` are compiled automatically the first time you call a fitting
 function, and the compiled executables are cached and reused afterwards.
 
+```{r setup}
+library(ClassTopics2)
+library(SummarizedExperiment)
+library(cmdstanr)
+```
+
 ## Generating count data
 
 To keep this vignette self-contained, we generate, for instance, a small count
 dataset with a 3-level categorical response driven by five latent topics using
 `generate_CTdata()`.
-For convenience, we split the generated dataset into training and test sets.
 
 ```{r simulate-data}
 set.seed(123)
@@ -77,14 +78,14 @@ C <- 3                         # Number of classes
 eta <- matrix(rnorm(15), C, 5) # Topic-response matrix
 
 D_per_class <- 50              # Number of observations per class
-V <- 60                        # Number of variables
+V <- 30                        # Number of variables
 alpha_w <- 0.05                # Controls data sparsity
 lambda <- 1e7                  # Magnitude of the dataset
 class_spread <- 0.6            # Controls levels of class separation
 seed <- 123
 
 # Data simulation
-df <- generate_CTdata(
+se <- generate_CTdata(
   D_per_class = D_per_class,
   V = V,
   eta = eta,
@@ -95,70 +96,60 @@ df <- generate_CTdata(
 
 tpc <- 10                      # Number of test observations per class
 
+X <- t(assays(se)$counts)
+Y <- colData(se)$Y
+
 test_ids <-
   rep(D_per_class * 0:(C-1), each = tpc) +
   rep((D_per_class-tpc+1):D_per_class, C)
 
-gene_counts_train <- df@X[-test_ids, ]
-response_train <- df@Y[-test_ids]
+gene_counts_train <- X[-test_ids, ]
+response_train <- Y[-test_ids]
 
-gene_counts_test <- df@X[test_ids, ]
-response_test <- df@Y[test_ids]
+gene_counts_test <- X[test_ids, ]
+response_test <- Y[test_ids]
 ```
 
-## Fitting a model
+## Fitting a model and interpreting the results
+
+`ClassTopics()` fits a Stan model to the data and returns an interpretable,
+structured `CTresults` object that contains the main posterior results.
 
 ```{r fit}
-fit <- ClassTopics(
-  counts        = gene_counts_train,
-  response      = response_train,
-  K             = 3,
-  betadir       = TRUE,
-  seed          = 123,
-  chains        = 3,
-  cores         = 3,
-  iter_warmup   = 1000,
-  iter_sampling = 1000
+CTmod <- ClassTopics(
+  counts = gene_counts_train,
+  response = response_train,
+  K = 3,
+  betadir = TRUE,
+  seed = 123,
+  chains = 2,
+  cores = 2,
+  iter_warmup = 100,
+  iter_sampling = 100,
+  keep_fit = TRUE
 )
 ```
 
-`ClassTopics()` returns a compiled and fitted `cmdstanr` `CmdStanMCMC`
-object. Use `ClassTopics_results()` to turn this into an interpretable,
-structured `CTresults` object.
-
-## Interpreting the results
-
-```{r results}
-results <- ClassTopics_results(
-  fit               = fit,
-  true_response     = response_train,
-  vars_names        = colnames(gene_counts_train),
-  top_vars          = 10,
-  credible_interval = 0.95
-)
-
-results
-```
-
-`results` is an S4 `CTresults` object. You can pull out specific pieces
+`CTmod` is an S4 `CTresults` object. You can pull out specific pieces
 with its accessors:
 
 ```{r accessors}
-getPredictions(results)          # predicted class + probabilities
-regressionCoefficients(results)  # eta estimates, with credible intervals
-topVars(results)                 # top genes per topic
+getPredictions(CTmod)          # predicted class + probabilities
+topVars(CTmod)                 # top genes per topic
+coef(CTmod)                    # List of coefficients (theta, beta, u, eta)
+getCorrelations(CTmod)         # Correlation matrix
 ```
 
 ## Diagnostic plots
 
 ```{r plots}
-plot_topic_correlations(results)
-plot_topic_response_heatmap(results)
-plot_top_vars(results, n_vars = 5)
+plot_topic_correlations(CTmod)
+plot_topic_response_heatmap(CTmod)
+plot_top_vars(CTmod, n_vars = 5)
 ```
 
 `plot_topic_correlations()` shows how correlated the estimated topics are
-with one another -- useful for spotting redundant topics.
+with one another, which is useful for spotting redundant topics.
 `plot_topic_response_heatmap()` shows which topics are most strongly
 associated with which response categories. `plot_top_vars()` shows the
 highest-probability vars driving each topic.
@@ -168,50 +159,45 @@ highest-probability vars driving each topic.
 A single fit's in-sample accuracy will overstate real-world performance.
 `cv_ClassTopics()` runs stratified k-fold cross-validation, fitting one
 model per fold (plus one final model on the full data), in parallel via
-the `future` package:
+the `future` package. The output is a `cvCTresults` object.
 
 ```{r cv}
-cv_fit <- cv_ClassTopics(
-  counts        = gene_counts_train,
-  response      = response_train,
-  k_folds       = 5,
-  K_topics      = 3,
-  betadir       = TRUE,
-  seed          = 123,
-  iter_warmup   = 1000,
-  iter_sampling = 1000
+cvCTmod <- cv_ClassTopics(
+  counts = gene_counts_train,
+  response = response_train,
+  k_folds = 1,
+  K_topics = 3,
+  betadir = TRUE,
+  seed = 123,
+  iter_warmup = 100,
+  iter_sampling = 100,
+  chains = 1,
+  cores = 1,
+  keep_fit = TRUE
 )
 
-cv_fit
+cvCTmod
 ```
 
-`cv_ClassTopics()` fits one model per fold plus one final model on the
-full dataset (run concurrently via the `future` package), and returns a
-`cvCTprediction_plusfm` object with the pooled cross-validated diagnostics
-and the final full-data fit. Key accessors:
+Key accessors of the `cvCTresults` object:
 
 ```{r cv-accessors}
-cvTestAccuracy(cv_fit)   # pooled out-of-fold test accuracy
-overfittingGap(cv_fit)   # train accuracy - test accuracy
+cvCTpred <- getCVPredictions(cvCTmod)
+cvTestAccuracy(cvCTpred)        # pooled out-of-fold test accuracy
+overfittingGap(cvCTpred)        # train accuracy - test accuracy
+
+topVars(cvCTmod)                # Top variables per topic
+getClasses(cvCTmod)             # Levels of the response variable
+coef(cvCTmod)                   # List of coefficients (theta, beta, u, eta)
+getCorrelations(cvCTmod)        # Correlation matrix
+getFit(cvCTmod)                 # Final model Stan object
 ```
 
 A large overfitting gap suggests the model (or `K_topics`, or `sigma_eta`)
 may need adjusting -- for example, increasing `sigma_eta` or `lambda_ridge`
 to regularize `eta` more strongly.
 
-The final model, fit on the complete dataset, is available via
-`cv_fit@final_model` -- this is the same kind of `cmdstanr` fit object
-returned by `ClassTopics()`, and can be summarized the same way:
-
-```{r cv-final-model}
-cv_results <- ClassTopics_results(
-  fit = cv_fit@final_model,
-  true_response = response_train,
-  vars_names = colnames(gene_counts)
-)
-```
-
-## Predicting on new observations
+## Predicting on new patients
 
 Given a fitted model's learned topic-variable profiles (`beta`) and regression
 coefficients (`eta`), you can predict the response for new observations from
@@ -229,19 +215,31 @@ Two prediction routes are available:
 # results@beta and results@eta are CTparameter objects (posterior mean +
 # credible interval); extract the plain posterior-mean matrices with
 # paramMean() for use as plug-in estimates in prediction.
-W   <- paramMean(results@beta)
-eta <- paramMean(results@eta)
+coefs <- coef(CTmod)
+
+beta <- paramMean(coefs$beta)
+eta <- paramMean(coefs$eta)
+u <- coefs$u
+
+K <- nrow(beta)
+V <- ncol(beta)
+
+W <- t(vapply(seq_len(K),
+              function(k) beta[k, ] * u,
+              numeric(V)))
 
 test_pred <- predict_ClassTopics_stan(
   counts_test = gene_counts_test, 
   W = W,
   eta = eta,
   response_test = response_test,
+  chains = 2,
+  cores = 2,
   seed = 123
 )
 
-test_pred@predicted_class
-test_pred@predicted_probs
+predictedClass(test_pred)
+predictedProbs(test_pred)
 ```
 
 ```{r predict-em}
@@ -252,18 +250,22 @@ test_pred_em <- predict_ClassTopics_EM(
   response_test = response_test
 )
 
-test_pred_em@predicted_class
+predictedClass(test_pred_em)
 ```
 
 ## Summary
 
 - `generate_CTdata()` generates synthetic count datasets.
-- `ClassTopics()` fits the joint NMF + supervised topic model via Stan.
-- `ClassTopics_results()` turns a raw fit into an interpretable `CTresults`
-  object, with accessors for predictions, coefficients, and top variables.
+- `ClassTopics()` fits the joint NMF + supervised topic model via Stan and
+returns an interpretable `CTresults` object, with accessors for predictions,
+coefficients, and top variables.
 - `plot_topic_correlations()`, `plot_topic_response_heatmap()`, and
   `plot_top_vars()` provide diagnostic visualizations.
 - `cv_ClassTopics()` provides an honest, cross-validated estimate of
   predictive performance and an overfitting diagnostic.
 - `predict_ClassTopics_stan()` / `predict_ClassTopics_EM()` predict the
   response for new, unlabeled samples from a fitted model.
+
+```{r sessionInfo}
+sessionInfo()
+```

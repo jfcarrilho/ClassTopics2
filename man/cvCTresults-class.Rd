@@ -5,6 +5,11 @@
 \alias{cvCTresults-class}
 \alias{getCVPredictions}
 \alias{getCVPredictions,cvCTresults-method}
+\alias{getClasses,cvCTresults-method}
+\alias{topVars,cvCTresults-method}
+\alias{getCorrelations,cvCTresults-method}
+\alias{coef,cvCTresults-method}
+\alias{getFit,cvCTresults-method}
 \alias{show,cvCTresults-method}
 \alias{summary,cvCTresults-method}
 \title{Class cvCTresults}
@@ -13,18 +18,34 @@ getCVPredictions(x)
 
 \S4method{getCVPredictions}{cvCTresults}(x)
 
+\S4method{getClasses}{cvCTresults}(x)
+
+\S4method{topVars}{cvCTresults}(x, ...)
+
+\S4method{getCorrelations}{cvCTresults}(x)
+
+\S4method{coef}{cvCTresults}(object)
+
+\S4method{getFit}{cvCTresults}(x)
+
 \S4method{show}{cvCTresults}(object)
 
 \S4method{summary}{cvCTresults}(object)
 }
 \arguments{
-\item{x}{A cvCTresults object.}
+\item{x}{A cvCTresults object}
+
+\item{...}{Additional arguments (currently unused; present for generic
+consistency with methods that may accept extra arguments)}
 
 \item{object}{A cvCTresults object.}
 }
+\value{
+A cvCTresults object
+}
 \description{
 Top-level S4 class summarizing the output of
-\code{\link{cv_ClassTopics_results}}. It extends \code{CTresults},
+\code{\link{cv_ClassTopics}}. It extends \code{CTresults},
 inheriting all of its slots (theta, beta, eta, topic correlations, top
 variables, regression coefficients, metadata, and the final-model \code{fit}
 object trained on the full dataset), but replaces the \code{predictions}
@@ -38,33 +59,37 @@ in-sample predictions.
 \item{\code{folds}}{List of numeric vectors, test folds created (observations are
 identified by indexes)}
 
-\item{\code{theta}}{An \code{CTparameter} object: document-topic proportions.}
+\item{\code{theta}}{A \code{CTparameter} object: document-topic proportions}
 
-\item{\code{beta}}{An \code{CTparameter} object: topic-variable loadings.}
+\item{\code{beta}}{A \code{CTparameter} object: topic-variable loadings}
 
-\item{\code{eta}}{An \code{CTparameter} object: topic-category regression
+\item{\code{eta}}{A \code{CTparameter} object: topic-category regression
 parameters.}
 
-\item{\code{topic_correlations}}{Numeric matrix of correlations between topics.}
+\item{\code{u}}{A numeric vector: topic magnitudes}
+
+\item{\code{topic_correlations}}{Numeric matrix of correlations between topics}
 
 \item{\code{top_vars}}{A named list of \code{data.frame}s, one per topic, each
-giving the top variables and their loading estimates (mean/lower/upper).}
-
-\item{\code{regression_coefficients}}{A \code{data.frame} summary of \code{eta},
-melted by (category, topic) pairs, with columns for the posterior mean
-and credible interval bounds.}
+giving the top variables and their loading estimates (mean/lower/upper)}
 
 \item{\code{cv_predictions}}{A \code{cvCTprediction} object summarizing k-fold
-cross-validation accuracy and pooled out-of-fold predictions.}
+cross-validation accuracy and pooled out-of-fold predictions}
 
-\item{\code{response_levels}}{Character vector of category labels.}
+\item{\code{response_levels}}{Character vector of category labels}
 
-\item{\code{vars_names}}{Character vector of variable names.}
+\item{\code{vars_names}}{Character vector of variable names}
 
 \item{\code{credible_interval}}{Numeric scalar giving the credible interval
-width used (e.g. \code{0.95}).}
+width used (e.g. \code{0.95})}
 
-\item{\code{fit}}{The raw fitted model object returned by cmdStan (e.g. a
-\code{CmdStanMCMC} object), of which this object is a summary.}
+\item{\code{fit}}{The raw fitted model object returned by Stan}
 }}
 
+\examples{
+
+cv_example
+summary(cv_example)
+getCVPredictions(cv_example)#' 
+  
+}

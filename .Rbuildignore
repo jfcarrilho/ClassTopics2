@@ -5,3 +5,5 @@
 ^\.git$
 ^LICENSE\.md$
 ^simulations\_draft\.R$
+^ClassTopics2\_draft.R$
+^data-raw$

@@ -1,72 +1,13 @@
-#' Class CTsynthetic
-#'
-#' An S4 class representing a count dataset simulation following a supervised
-#' non-negative matrix factorization (NMF) approach.
-#'
-#' @slot X Integer matrix of data counts.
-#' @slot H Numeric matrix of observation-topic loadings.
-#' @slot W Numeric matrix of topic-variable loadings.
-#' @slot Y Factor of observed labels
-#'
-#' @name CTsynthetic-class
-#' @rdname CTsynthetic-class
-#' @exportClass CTsynthetic
-setClass("CTsynthetic",
-         representation(
-           X = "matrix",
-           H = "matrix",
-           W = "matrix",
-           Y = "factor"
-         )
-)
-
-setValidity("CTsynthetic", function(object) {
-  errs <- character()
-  
-  dims <- list(X = dim(object@X),
-               H = dim(object@H),
-               W = dim(object@W),
-               Y = length(object@Y))
-  
-  if (!identical(dims$X[1], dims$H[1]) ||
-      !identical(dims$X[2], dims$W[2]) ||
-      !identical(dims$H[2], dims$W[1]) ||
-      !identical(dims$X[1], dims$Y)) {
-    errs <- c(errs, "Mismatching dimensions")
-  }
-  
-  if (length(errs) == 0 &&
-      (any(object@X < 0, na.rm = TRUE) ||
-       any(object@H < 0, na.rm = TRUE) ||
-       any(object@W < 0, na.rm = TRUE))) {
-    errs <-
-      c(errs,
-      "One of the matrices X, H or W is not non-negative for at least one element")
-  }
-  
-  if (length(errs) == 0) TRUE else errs
-})
-
-#' Constructor for CTsynthetic
-#'
-#' @param X Integer matrix of data counts.
-#' @param H Numeric matrix of observation-topic loadings.
-#' @param W Numeric matrix of topic-variable loadings.
-#' @param Y Factor of observed labels
-#'
-#' @return An object of class \code{CTsynthetic}.
-#' @export
-CTsynthetic <- function(X, H, W, Y){
-  new("CTsynthetic", X = X, H = H, W = W, Y = Y)
-}
-
 # =============================================================================
 # Count data generative model - Softmax function
 # =============================================================================
 
 #' @param vec numerical vector for softmax function application
 
-.softmax <- function(vec){exp(vec) / sum(exp(vec))}
+.softmax <- function(vec){
+  e <- exp(vec - max(vec))
+  return(e / sum(e))
+}
 
 # =============================================================================
 # Count data generative model - Test for scalars
@@ -94,13 +35,13 @@ CTsynthetic <- function(X, H, W, Y){
 #' @param alpha_w numeric, controls data sparsity (default = 0.05)
 #' @param lambda numeric, corresponds to the magnitude of the dataset
 #'               (default = 1e6)
-#' @param class_spread numeric that controls levels of class separation
+#' @param class_spread numeric that controls level of class separation
 #'                     (small `class_spread` favors class overlapping,
 #'                     large `class_spread` favors class separation).
 #'                     Default = 2
 #' @param seed numeric seed for reproducibility (default = 123)
 #' 
-#' @return an object of class CTsynthetic
+#' @return an object of class SummarizedExperiment
 #' 
 #' @details When 'eta' is given as a 'matrix' object, its rows correspond
 #'          to classes and columns to topics. If 'eta' is a 'numeric' array,
@@ -110,6 +51,10 @@ CTsynthetic <- function(X, H, W, Y){
 #'          
 #' @importFrom stats rnorm
 #' @importFrom stats rpois
+#' @importFrom SummarizedExperiment SummarizedExperiment
+#' @importFrom S4Vectors DataFrame
+#' @importFrom withr with_seed
+#' @importFrom methods is
 #' 
 #' @examples
 #' 
@@ -126,7 +71,6 @@ CTsynthetic <- function(X, H, W, Y){
 #' 
 #' D_per_class <- 200
 #' V <- 105
-#' eta <- eta
 #' alpha_w <- 0.05
 #' lambda <- 1e6
 #' class_spread <- 2
@@ -168,7 +112,7 @@ CTsynthetic <- function(X, H, W, Y){
 #'                       lambda = lambda, 
 #'                       class_spread = class_spread,
 #'                       seed = seed)
-#'                       
+#' 
 #' @export
 generate_CTdata <- function(D_per_class = 50,
                             V = 100,
@@ -179,52 +123,102 @@ generate_CTdata <- function(D_per_class = 50,
                             seed = 123){
   
   if(is.null(eta)){
-    set.seed(seed)
-    eta <- matrix(rnorm(15), 3, 5)
+    withr::with_seed(
+      seed,
+      eta <- matrix(rnorm(15), 3, 5)
+    )
   }
   
   
   stopifnot(
     .is.integer.scalar(D_per_class), D_per_class > 0,
     .is.integer.scalar(V), V > 0,
-    ((class(eta)[1] == "matrix" && nrow(eta) >= 1 && ncol(eta) >= 1) ||
-       class(eta)[1] != "matrix" && is.numeric(eta)),
+    is.numeric(eta),
+    ((methods::is(eta, "matrix") && nrow(eta) >= 1 && ncol(eta) > 1) ||
+       (!(methods::is(eta, "matrix")) && length(eta) > 1)),
     is.numeric(alpha_w), alpha_w > 0, length(alpha_w) == 1,
     .is.integer.scalar(lambda), lambda > 0,
     is.numeric(class_spread), class_spread > 0, length(class_spread) == 1
   )
   
-  if(class(eta)[1] != "matrix"){
+  eta_input <- eta
+  
+  if(!methods::is(eta, "matrix")){
     eta <- rbind(eta, -eta)
-    }
+    dimnames(eta) <- NULL
+  }
   else{
-      if(nrow(eta) == 1){
-        eta <- rbind(eta, -eta)
-      }
+    if(nrow(eta) == 1){
+      eta <- rbind(eta, -eta)
+      dimnames(eta) <- NULL
     }
+  }
   
   C <- nrow(eta)
   K <- ncol(eta)
   D <- C * D_per_class
-  Y <- rep(1:C, each = D_per_class)
+  Y <- rep(seq_len(C), each = D_per_class)
   
-  eta_theta <- t(sapply(1:C, function(r) .softmax(eta[r, ])))
+  eta_theta <- t(vapply(seq_len(C), function(r) .softmax(eta[r, ]),
+                        numeric(K)))
   
-  alpha_theta <- class_spread * eta_theta[Y,]
+  alpha_theta <- class_spread * eta_theta[Y, ]
   
-  set.seed(seed)
-  W <- matrix(rgamma(K * V, shape = alpha_w,
-                     rate = 1/sqrt(lambda)),
-              K, V)
-  H <- matrix(rgamma(D * K, shape = as.numeric(alpha_theta),
-                     rate = class_spread/sqrt(lambda)),
-              D, K)
+  withr::with_seed(
+    seed, {
+      W <- matrix(rgamma(K * V, shape = alpha_w,
+                         rate = 1/sqrt(lambda)),
+                  nrow = K, ncol = V)
+      H <- matrix(rgamma(D * K, shape = as.numeric(alpha_theta),
+                         rate = class_spread/sqrt(lambda)),
+                  nrow = D, ncol = K)
+    })
   
-  X <- matrix(rpois(D * V, as.numeric(H %*% W)),
-                    nrow = D, ncol = V)
+  mu <- H %*% W
   
-  return(CTsynthetic(X = X,
-                     H = H,
-                     W = W,
-                     Y = as.factor(Y)))
+  X <- matrix(rpois(D * V, as.numeric(mu)),
+              nrow = D, ncol = V)
+  
+  counts <- t(X)
+  
+  rownames(counts) <- colnames(mu) <- paste0("feature", seq_len(V))
+  colnames(counts) <- rownames(mu) <- paste0("sample", seq_len(D))
+  
+  rownames(H) <- colnames(counts)
+  colnames(H) <- paste0("topic", seq_len(K))
+  
+  rownames(W) <- colnames(H)
+  colnames(W) <- rownames(counts)
+  
+  assay_list <- list(
+    counts = counts,
+    mu = t(mu)
+  )
+  
+  col_data <- S4Vectors::DataFrame(
+    Y = as.factor(Y),
+    topics_samples = I(H),
+    row.names = colnames(counts)
+  )
+  
+  row_data <- S4Vectors::DataFrame(
+    topics_features = I(t(W)),
+    row.names = rownames(counts)
+  )
+  
+  meta <- list(
+    eta = eta_input,
+    eta_theta = eta_theta,
+    alpha_w = alpha_w,
+    lambda = lambda,
+    class_spread = class_spread,
+    seed = seed
+  )
+  
+  return(SummarizedExperiment::SummarizedExperiment(
+    assays = assay_list,
+    colData = col_data,
+    rowData = row_data,
+    metadata = meta
+  ))
 }

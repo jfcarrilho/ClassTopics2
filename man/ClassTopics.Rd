@@ -3,17 +3,23 @@
 \name{ClassTopics}
 \alias{ClassTopics}
 \title{Fits a supervised topic model using integrated LDA and NMF to data with
-binary or categorical response variable}
+binary or categorical response variable and extracts the respective Stan
+posterior estimates}
 \usage{
 ClassTopics(
   counts,
   response,
+  vars_names = NULL,
   K = 6,
   shape = 4,
   sigma_eta = 0.5,
   betadir = TRUE,
   alpha_beta = 0.05,
+  top_vars = 10,
+  credible_interval = 0.95,
   lambda_ridge = 0,
+  nmf_weight = NULL,
+  sup_weight = 1,
   n_iter_EM = 10,
   verbose_EM = TRUE,
   iter_warmup = 1000,
@@ -22,6 +28,7 @@ ClassTopics(
   cores = 3,
   seed = 123,
   control = list(adapt_delta = 0.8, max_treedepth = 10),
+  keep_fit = FALSE,
   verbose = TRUE
 )
 }
@@ -30,9 +37,12 @@ ClassTopics(
 
 \item{response}{character or factor vector on the class labels}
 
+\item{vars_names}{Character vector of variable names (optional)}
+
 \item{K}{number of topics to be modeled (default = \code{6})}
 
-\item{shape}{scalar prior shape of the NMF coefficients (default = 4)}
+\item{shape}{scalar prior shape of the observation-topic coefficients
+matrix (default = 4)}
 
 \item{sigma_eta}{scalar prior sd of the coefficients of the eta matrix
 (default = 0.5)}
@@ -41,13 +51,28 @@ ClassTopics(
 prior (default = \code{TRUE})}
 
 \item{alpha_beta}{numeric hyperparameter of the symmetric Dirichlet
-distribution if \code{betadir = TRUE} (default = 0.05)}
+distribution if \code{betadir = TRUE}; prior shape of
+the topic-variables matrix otherwise (default = 0.05)}
+
+\item{top_vars}{Integer, number of top variables to extract per topic}
+
+\item{credible_interval}{Numeric, credible interval width
+(default: \code{0.95})}
 
 \item{lambda_ridge}{numeric ridge-penalty weight applied to the
 regression coefficients \code{eta} (default = \code{0},
 i.e. no ridge penalty)}
 
-\item{n_iter_EM}{number of iterations of the EM pre-processing (default = \code{10})}
+\item{nmf_weight}{numeric, weight given to the NMF log-likelihood in the
+total log-likelihood. If \code{NULL} (default), it takes
+the value of sqrt(median(rowSums(counts)))}
+
+\item{sup_weight}{numeric, weight given to the log-likelihood of the
+supervised component of the model in the total
+log-likelihood (default = \code{1})}
+
+\item{n_iter_EM}{number of iterations of the EM pre-processing
+(default = \code{10})}
 
 \item{verbose_EM}{logical that controls whether EM likelihood is printed
 (default = \code{TRUE})}
@@ -66,19 +91,23 @@ i.e. no ridge penalty)}
 
 \item{control}{control parameters for the Stan algorithm}
 
+\item{keep_fit}{logical: if \code{TRUE} the CmdStan output object gets
+stored in the 'fit' slot of the output (default: \code{FALSE})}
+
 \item{verbose}{logical that controls whether the function prints information
 regarding the algorithm steps (default = \code{TRUE})}
 }
 \value{
-cmdstan model to interpret with the function ClassTopics_results
+A \code{\link{CTresults}} object
 }
 \description{
 Fits a supervised topic model using integrated LDA and NMF to data with
-binary or categorical response variable
+binary or categorical response variable and extracts the respective Stan
+posterior estimates
 }
 \details{
 \code{counts} ~ Poisson(\code{lambda}), \code{lambda = H \%*\% W}    (NMF component)
-\code{response} ~ Categorical(softmax(\code{theta[i,] \%*\% eta}))  (supervised component)
+\code{response} ~ Categorical(softmax(\code{theta[i,] \%*\% eta})) (supervised component)
 
 Parameters (matching Stan file names exactly):
 \code{H} : D x K  -- observation topic loadings
@@ -93,18 +122,21 @@ NOT passed as initial values):
 
 ## Generate synthetic dataset
 
-df <- generate_CTdata()
+se <- generate_CTdata(D_per_class = 30,
+                      V = 20,
+                      lambda = 1e4)
 
 # Remove zero-count columns
-zero_cols <- colSums(df@X) == 0
-X <- df@X[, !zero_cols, drop = FALSE]
+zero_cols <- rowSums(se@assays@data$counts) == 0
+X <- t(se@assays@data$counts)[, !zero_cols, drop = FALSE]
 
-# Model fitting
-\donttest{
-fit <- ClassTopics(counts = X, response = df@Y)
-
-# Posterior results extraction
-results <- ClassTopics_results(fit = fit, true_response = df@Y)
-}
-
+# Model application
+model <- ClassTopics(counts = X,
+                     response = se@colData$Y,
+                     K = 2,
+                     iter_warmup = 50,
+                     iter_sampling = 50,
+                     chains = 2,
+                     cores = 2)
+  
 }

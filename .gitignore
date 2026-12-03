@@ -6,6 +6,7 @@
 *.tar.gz
 ClassTopics2.Rproj
 simulations_draft.R
+ClassTopics2_draft.R
 
 # Never commit compiled Stan binaries or intermediate build artifacts —
 # these are machine/OS-specific and are compiled on first use by users.

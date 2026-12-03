@@ -8,9 +8,9 @@ CTresults(
   theta,
   beta,
   eta,
+  u,
   topic_correlations,
   top_vars,
-  regression_coefficients,
   predictions,
   response_levels,
   vars_names,
@@ -19,32 +19,40 @@ CTresults(
 )
 }
 \arguments{
-\item{theta}{A \code{CTparameter} object.}
+\item{theta}{A \code{CTparameter} object}
 
-\item{beta}{A \code{CTparameter} object.}
+\item{beta}{A \code{CTparameter} object}
 
-\item{eta}{A \code{CTparameter} object.}
+\item{eta}{A \code{CTparameter} object}
 
-\item{topic_correlations}{Numeric matrix of topic correlations.}
+\item{u}{A numeric vector of topic magnitudes}
 
-\item{top_vars}{A named list of \code{data.frame}s, one per topic.}
+\item{topic_correlations}{Numeric matrix of topic correlations}
 
-\item{regression_coefficients}{A \code{data.frame} summary of \code{eta}
-melted by (category, topic) pairs.}
+\item{top_vars}{A named list of \code{data.frame}s, one per topic}
 
-\item{predictions}{An \code{CTprediction} object.}
+\item{predictions}{An \code{CTprediction} object}
 
-\item{response_levels}{Character vector of category labels.}
+\item{response_levels}{Character vector of category labels}
 
-\item{vars_names}{Character vector of variable names.}
+\item{vars_names}{Character vector of variable names}
 
-\item{credible_interval}{Numeric scalar, credible interval width.}
+\item{credible_interval}{Numeric scalar, credible interval width}
 
-\item{fit}{The raw fitted model object from cmdStan.}
+\item{fit}{The raw fitted model object from Stan}
 }
 \value{
-An object of class \code{CTresults}.
+A CTresults object
 }
 \description{
 Constructor for CTresults
+}
+\examples{
+
+args <- sapply(slotNames("CTresults"),
+                function(s) slot(ct_example, s), simplify = FALSE)
+
+rebuilt <- do.call(CTresults, args)
+rebuilt
+
 }

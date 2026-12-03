@@ -25,8 +25,12 @@ predictedProbs(x)
 
 \item{object}{A CTprediction object.}
 }
+\value{
+A CTprediction object
+}
 \description{
-An S4 class representing the output of \code{\link{predict_ClassTopics_stan}}:
+An S4 class representing the output of
+\code{\link{predict_ClassTopics_stan}}/\code{\link{predict_ClassTopics_EM}}:
 predicted class labels and predicted class probabilities for new
 (out-of-sample) observations, given a fitted model's topic-variable loadings
 and regression coefficients.
@@ -35,9 +39,19 @@ and regression coefficients.
 
 \describe{
 \item{\code{predicted_class}}{Character vector of predicted category labels
-(one per observation).}
+(one per observation)}
 
 \item{\code{predicted_probs}}{Numeric matrix of predicted class probabilities
-(observations x categories).}
+(observations x categories)}
 }}
 
+\examples{
+probs <- matrix(c(0.7, 0.3,  0.2, 0.8,  0.6, 0.4), nrow = 3, byrow = TRUE,
+                dimnames = list(NULL, c("A", "B")))
+pred <- CTprediction(predicted_class = c("A", "B", "A"),
+                     predicted_probs = probs)
+pred
+predictedClass(pred)
+predictedProbs(pred)
+
+}

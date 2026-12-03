@@ -12,8 +12,17 @@ CTprediction(predicted_class, predicted_probs)
 \item{predicted_probs}{Numeric matrix of predicted class probabilities.}
 }
 \value{
-An object of class \code{CTprediction}.
+A CTprediction object
 }
 \description{
 Constructor for CTprediction
+}
+\examples{
+probs <- matrix(c(0.7, 0.3,  0.2, 0.8,  0.6, 0.4), nrow = 3, byrow = TRUE,
+                dimnames = list(NULL, c("A", "B")))
+pred <- CTprediction(predicted_class = c("A", "B", "A"),
+                     predicted_probs = probs)
+pred
+predictedClass(pred)
+predictedProbs(pred)
 }

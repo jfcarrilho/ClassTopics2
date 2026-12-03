@@ -25,6 +25,9 @@ paramCI(x)
 
 \item{object}{An CTparameter object.}
 }
+\value{
+A CTparameter object
+}
 \description{
 An S4 class representing a single model parameter (e.g. theta, beta, or
 eta) summarized as a posterior mean matrix together with lower and upper
@@ -41,3 +44,13 @@ share identical dimensions.
 \item{\code{upper}}{Numeric matrix of upper credible interval bounds.}
 }}
 
+\examples{
+m <- matrix(c(0.2, 0.8, 0.6, 0.4), nrow = 2,
+            dimnames = list(NULL, c("topic1", "topic2")))
+
+par <- CTparameter(mean = m, lower = m - 0.1, upper = m + 0.1)
+par
+paramMean(par)
+paramCI(par)
+
+}

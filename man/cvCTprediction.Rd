@@ -70,8 +70,17 @@ test accuracy.}
 probabilities.}
 }
 \value{
-An object of class \code{cvCTprediction}.
+A cvCTprediction object
 }
 \description{
 Constructor for cvCTprediction
+}
+\examples{
+
+args <- sapply(slotNames("cvCTprediction"),
+               function(s) slot(getCVPredictions(cv_example), s),
+               simplify = FALSE)
+
+rebuilt <- do.call(cvCTprediction, args)
+rebuilt
 }

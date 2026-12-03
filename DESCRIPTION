@@ -1,7 +1,7 @@
 Package: ClassTopics2
 Type: Package
 Title: Supervised Topic Models for Binary or Categorical Response Prediction via Stan using 'cmdstanr'
-Version: 0.9.0
+Version: 0.10.0
 Authors@R: 
   c(person(
       given = "João F.",
@@ -33,7 +33,7 @@ Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 RoxygenNote: 8.0.0
 Depends: 
-    R (>= 4.1.0)
+    R (>= 4.6.0)
 Imports:
     cmdstanr,
     posterior,
@@ -45,7 +45,10 @@ Imports:
     tools,
     future,
     methods,
-    stats
+    stats,
+    SummarizedExperiment,
+    S4Vectors,
+    withr
 Suggests:
     testthat (>= 3.0.0),
     knitr,
@@ -55,3 +58,4 @@ Config/testthat/edition: 3
 VignetteBuilder: knitr
 URL: https://github.com/jfcarrilho/ClassTopics
 BugReports: https://github.com/jfcarrilho/ClassTopics/issues
+LazyData: true

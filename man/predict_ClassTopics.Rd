@@ -2,6 +2,7 @@
 % Please edit documentation in R/ClassTopics2.R
 \name{predict_ClassTopics_stan}
 \alias{predict_ClassTopics_stan}
+\alias{predict_ClassTopics_EM}
 \title{Predict Mixed Memberships and Response for New Observations Given Learned
 Topics via Stan}
 \usage{
@@ -17,6 +18,16 @@ predict_ClassTopics_stan(
   seed = 123,
   iter_warmup = 1000,
   iter_sampling = 1000,
+  n_iter_EM = 4,
+  verbose = TRUE
+)
+
+predict_ClassTopics_EM(
+  counts_test,
+  W,
+  eta,
+  response_test,
+  shape = 1,
   n_iter_EM = 4,
   verbose = TRUE
 )
@@ -53,39 +64,68 @@ predict_ClassTopics_stan(
 }
 \value{
 List with predicted classes and probabilities
+
+List with predicted classes and probabilities
 }
 \description{
 Predict Mixed Memberships and Response for New Observations Given Learned
 Topics via Stan
+
+Predict Mixed Memberships and Response for New Observations Given Learned
+Topics via EM only
 }
 \examples{
 
 ## Generate synthetic dataset
 
-df <- generate_CTdata(D_per_class = 200)
+se <- generate_CTdata(D_per_class = 30,
+                      V = 20,
+                      lambda = 1e4)
 
 # Remove zero-count columns
-zero_cols <- colSums(df@X) == 0
-X <- df@X[, !zero_cols, drop = FALSE]
+zero_cols <- rowSums(se@assays@data$counts) == 0
+X <- t(se@assays@data$counts)[, !zero_cols, drop = FALSE]
 
-# Leave 50 observations of each class out of the training set
-test_ids <- rep(c(0, 200, 400), each = 50) + rep(1:50, 3)
+# Leave 15 observations of each class out of the training set
+test_ids <- rep(c(0, 15, 30), each = 15) + rep(seq_len(15), 3)
 X_train <- X[-test_ids, ]
-Y_train <- df@Y[-test_ids]
+Y_train <- se@colData$Y[-test_ids]
 X_test <- X[test_ids, ]
-Y_test <- df@Y[test_ids]
+Y_test <- se@colData$Y[test_ids]
 
-# Model fitting
-\donttest{
-fit <- ClassTopics(counts = X_train, response = Y_train)
+K <- 2
 
-# Posterior results extraction
-results <- ClassTopics_results(fit = fit, true_response = Y_train)
+# Model application
+model <- ClassTopics(counts = X_train,
+                     response = Y_train,
+                     K = K,
+                     iter_warmup = 50,
+                     iter_sampling = 50,
+                     chains = 2,
+                     cores = 2)
+                   
+V <- ncol(X_train)
+coefs <- coef(model)
+
+beta <- paramMean(coefs$beta)
+u <- coefs$u
+W <- t(vapply(seq_len(K),
+              function(k) beta[k, ] * u,
+              numeric(V)))
+              
+eta <- paramMean(coefs$eta)
 
 # Predict on test set
-pred_test <- predict_ClassTopics_stan(
+pred_test <- predict_ClassTopics_EM(
     counts_test = X_test,
+    W = W,
+    eta = eta,
     response_test = Y_test)
-}
+    
+# pred_test <- predict_ClassTopics_stan(
+#     counts_test = X_test,
+#     W = W,
+#     eta = eta,
+#     response_test = Y_test)
 
 }

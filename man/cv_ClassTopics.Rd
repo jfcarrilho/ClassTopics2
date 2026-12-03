@@ -8,12 +8,14 @@ cv_ClassTopics(
   counts,
   response,
   k_folds = 5,
+  test_prop = 0.25,
   K_topics = 3,
   shape = 4,
-  shape_test = 1,
   sigma_eta = 0.5,
   betadir = TRUE,
   alpha_beta = 0.05,
+  top_vars = 10,
+  credible_interval = 0.95,
   seed = 123,
   verbose_per_fold = TRUE,
   iter_warmup = 1000,
@@ -22,9 +24,12 @@ cv_ClassTopics(
   n_iter_EM_test = 4,
   test_stan = TRUE,
   lambda_ridge = 0,
+  nmf_weight = NULL,
+  sup_weight = 1,
   chains = 3,
   cores = 3,
   control = list(adapt_delta = 0.8, max_treedepth = 10),
+  keep_fit = FALSE,
   ...
 )
 }
@@ -35,11 +40,14 @@ cv_ClassTopics(
 
 \item{k_folds}{number of folds to create for cross-validation (default = 5)}
 
+\item{test_prop}{Numeric strictly between 0 and 1 of the proportion to
+consider in the test set in case \code{k_folds == 1} (simple train-test split).
+Default = 0.25.}
+
 \item{K_topics}{number of topics to be modeled (default = 3)}
 
-\item{shape}{scalar prior shape of the NMF coefficients (default = 4)}
-
-\item{shape_test}{scalar prior shape of the H matrix on test sets (default = 4)}
+\item{shape}{scalar prior shape of the observation-topic coefficients
+matrix (default = 4)}
 
 \item{sigma_eta}{scalar prior sd of the coefficients of the eta matrix}
 
@@ -47,7 +55,13 @@ cv_ClassTopics(
 prior (default = \code{TRUE}) or, if \code{FALSE}, with Gamma prior}
 
 \item{alpha_beta}{numeric hyperparameter of the symmetric Dirichlet
-distribution if \code{betadir = TRUE} (default = 0.05)}
+distribution if \code{betadir = TRUE}; prior shape of
+the topic-variables matrix otherwise (default = 0.05)}
+
+\item{top_vars}{Integer, number of top variables to extract per topic}
+
+\item{credible_interval}{Numeric, credible interval width
+(default: \code{0.95})}
 
 \item{seed}{numeric seed for reproducibility (default = 123)}
 
@@ -72,26 +86,35 @@ if \code{FALSE}, via EM only (see \code{\link[=predict_ClassTopics_EM]{predict_C
 regression coefficients \code{eta} (default = 0, i.e. no
 ridge penalty)}
 
-\item{chains}{number of chains to run per fold and within the final model (default = \code{3})}
+\item{nmf_weight}{numeric, weight given to the NMF log-likelihood in the
+total training log-likelihood. If \code{NULL} (default),
+it takes the value of sqrt(median(rowSums(counts)))}
 
-\item{cores}{number of CPU cores to use per fold and within the final model (default = \code{3})}
+\item{sup_weight}{numeric, weight given to the log-likelihood of the
+supervised component of the model in the total
+training log-likelihood (default = \code{1})}
+
+\item{chains}{number of chains to run per fold and within the final model
+(default = \code{3})}
+
+\item{cores}{number of CPU cores to use per fold and within the final model
+(default = \code{3})}
 
 \item{control}{control parameters for the Stan algorithm}
+
+\item{keep_fit}{logical: if \code{TRUE} the stanfit object gets stored in the
+'fit' slot of the output (default: \code{FALSE})}
 
 \item{...}{Additional arguments passed to \code{\link[=ClassTopics]{ClassTopics()}} and
 \code{\link[=predict_ClassTopics_stan]{predict_ClassTopics_stan()}} / \code{\link[=predict_ClassTopics_EM]{predict_ClassTopics_EM()}}}
 }
 \value{
-A \link[=cvCTprediction_plusfm-class]{cvCTprediction_plusfm} object with per-fold and pooled
-train/test accuracy, per-category accuracy, the pooled test confusion
-matrix, an overfitting diagnostic, pooled out-of-fold predictions, and
-the final model fit on the full dataset.
+A \code{\link{cvCTresults}} object
 }
 \description{
-Runs stratified k-fold cross-validation for the supervised topic model
-fit by \code{\link[=ClassTopics]{ClassTopics()}}, dispatching each fold's fit plus one final
-fit on the full dataset as concurrent background jobs via the
-\code{future} package.
+Runs stratified k-fold cross-validation for the supervised topic model,
+dispatching each fold's fit plus one final fit on the full dataset as
+concurrent background jobs via the \code{future} package.
 }
 \details{
 This function fits a \code{ClassTopics} model using k-fold cross-validation, so
@@ -111,19 +134,24 @@ Returns:
 
 ## Generate synthetic dataset
 
-df <- generate_CTdata()
+se <- generate_CTdata(D_per_class = 30,
+                      V = 20,
+                      lambda = 1e4)
 
 # Remove zero-count columns
-zero_cols <- colSums(df@X) == 0
-X <- df@X[, !zero_cols, drop = FALSE]
+zero_cols <- rowSums(se@assays@data$counts) == 0
+X <- t(se@assays@data$counts)[, !zero_cols, drop = FALSE]
 
 # Model fitting
-\donttest{
-fit <- cv_ClassTopics(counts = X, response = df@Y)
-
-# Posterior results extraction
-results <- cv_ClassTopics_results(fit = fit, true_response = df@Y)
-
-}
+model <- cv_ClassTopics(counts = X,
+                        response = se@colData$Y,
+                        K_topics = 2,
+                        k_folds = 1,
+                        iter_warmup = 50,
+                        iter_sampling = 50,
+                        chains = 1,
+                        cores = 1,
+                        test_stan = FALSE,
+                        n_iter_EM_test = 20)
 
 }

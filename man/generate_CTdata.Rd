@@ -30,7 +30,7 @@ If \code{NULL} (default), it gets defined as
 \item{lambda}{numeric, corresponds to the magnitude of the dataset
 (default = 1e6)}
 
-\item{class_spread}{numeric that controls levels of class separation
+\item{class_spread}{numeric that controls level of class separation
 (small \code{class_spread} favors class overlapping,
 large \code{class_spread} favors class separation).
 Default = 2}
@@ -38,7 +38,7 @@ Default = 2}
 \item{seed}{numeric seed for reproducibility (default = 123)}
 }
 \value{
-an object of class CTsynthetic
+an object of class SummarizedExperiment
 }
 \description{
 Generates a class-balanced synthetic count dataset following a supervised
@@ -66,7 +66,6 @@ eta <- matrix(c( 0.4,  0.4,  0.0,  2.0, -1.1, -0.7,
 
 D_per_class <- 200
 V <- 105
-eta <- eta
 alpha_w <- 0.05
 lambda <- 1e6
 class_spread <- 2
@@ -108,5 +107,5 @@ df <- generate_CTdata(D_per_class = D_per_class,
                       lambda = lambda, 
                       class_spread = class_spread,
                       seed = seed)
-                      
+
 }
